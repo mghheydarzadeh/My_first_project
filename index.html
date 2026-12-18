@@ -43,10 +43,11 @@
 const KEY='heydarzadeh_accounts_v1', defaults=[25,25,25,25];let db=load(),editing=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{customers:[],percents:defaults,bg:'cream'}}catch{return{customers:[],percents:defaults,bg:'cream'}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
-const fmt=n=>new Intl.NumberFormat('fa-IR').format(Math.round(Number(n)||0));
-const val=id=>Number(document.getElementById(id).value)||0;
+const fmt=n=>new Intl.NumberFormat('fa-IR').format(Math.round(num(n)));
+function num(v){return Number(String(v??'0').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,،\\s]/g,''))||0}
+const val=id=>num(document.getElementById(id).value);
 const fields=['c1','c2','c3','c4','c5','c6'];
-function calc(c){let costs=fields.reduce((s,k)=>s+(Number(c[k])||0),0),gross=(Number(c.total)||0)-costs,shares=db.percents.map(p=>gross*p/100),net=gross-shares.reduce((a,b)=>a+b,0);return{costs,gross,shares,net}}
+function calc(c){let costs=fields.reduce((s,k)=>s+num(c[k]),0),gross=num(c.total)-costs,shares=db.percents.map(p=>gross*p/100),net=gross-shares.reduce((a,b)=>a+b,0);return{costs,gross,shares,net}}
 function current(){let c={name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim(),product:document.getElementById('product').value,total:val('total')};fields.forEach(k=>c[k]=val(k));return c}
 function preview(){let c=current(),x=calc(c);costSum.textContent=fmt(x.costs);gross.textContent=fmt(x.gross);net.textContent=fmt(x.net);sharePreview.innerHTML=x.shares.map((v,i)=>'<div class="metric"><span>سهم قسمت '+(i+1)+' ('+fmt(db.percents[i])+'٪)</span><strong>'+fmt(v)+'</strong></div>').join('')}
 function show(id){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));if(id==='customers')renderCustomers();if(id!=='create')editing=null;window.scrollTo(0,0)}
@@ -69,6 +70,6 @@ function setBg(v){db.bg=v;applyBg();persist()}
 function applyBg(){let themes={cream:['#f4f1e9','#fff','#172b25'],white:['#fff','#fff','#172b25'],green:['#eaf1eb','#fff','#18382d'],dark:['#17221e','#22332c','#f0f3ef']};let t=themes[db.bg]||themes.cream;document.documentElement.style.setProperty('--bg',t[0]);document.documentElement.style.setProperty('--panel',t[1]);document.documentElement.style.setProperty('--ink',t[2])}
 function exportBackup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-heydarzadeh.json';a.click();URL.revokeObjectURL(a.href)}
 function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.customers)||!Array.isArray(d.percents)||d.percents.length!==4)throw Error();if(confirm('اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟')){db=d;persist();renderSettings();alert('بازیابی انجام شد')}}catch{alert('فایل پشتیبان معتبر نیست')}};r.readAsText(f)}
-function init(){today.textContent=new Intl.DateTimeFormat('fa-IR').format(new Date());renderSettings();applyBg();renderAll();preview();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+function init(){document.querySelectorAll('#total,.cost').forEach(el=>{el.type='text';el.inputMode='numeric';el.addEventListener('focus',()=>{el.value=String(num(el.value))});el.addEventListener('blur',()=>{el.value=fmt(el.value)});});today.textContent=new Intl.DateTimeFormat('fa-IR').format(new Date());renderSettings();applyBg();renderAll();preview();document.querySelectorAll('#total,.cost').forEach(el=>{if(el.value)el.value=fmt(el.value)});if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 init();
 </script></body></html>
